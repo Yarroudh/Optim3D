@@ -1,0 +1,40 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.9", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install ".[test]"
+      - run: python -m pytest -q
+      - if: matrix.python == '3.12'
+        run: |
+          ruff check optim3d tests examples benchmarks
+          ruff format --check optim3d tests examples benchmarks
+          python -m build
+          python -m pip install ".[docs]"
+          sphinx-build -W -b html docs/source build/docs
+
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: environment.yml
+          cache-environment: true
+      - shell: bash -el {0}
+        run: |
+          python -m pip install . pytest
+          command -v pdal
+          command -v entwine
+          python -m pytest -q tests/test_native.py

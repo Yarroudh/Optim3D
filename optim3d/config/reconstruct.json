@@ -624,7 +624,6 @@
         "filepath": "{{output_ogr}}",
         "gdaldriver": "{{output_ogr_format}}",
         "layername": "LoD11",
-        "only_output_mapped_attrs": false,
         "output_attribute_names": {},
         "overwrite": "{{output_ogr_overwrite}}",
         "require_attributes": true,

@@ -1,430 +1,178 @@
-<img src="https://github.com/Yarroudh/templates_cj/assets/72500344/1b523bfa-b0d4-46d6-9400-69bc1c81fe90" alt="logo" width="200"/>
+<img src="https://github.com/Yarroudh/templates_cj/assets/72500344/1b523bfa-b0d4-46d6-9400-69bc1c81fe90" alt="Optim3D logo" width="200"/>
 
-**Paper is now published. For more information, please refer to: [Recent Advances in 3D Geoinformation Science](https://link.springer.com/chapter/10.1007/978-3-031-43699-4_50)**
+# Optim3D
 
-# Optim3D: Efficient and scalable generation of large-scale 3D building
+[![License](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](LICENSE)
+[![GeoScITY](https://img.shields.io/badge/GeoScITY-University_of_Liège-2ea44f)](https://www.geoscity.uliege.be/)
+[![DOI](https://img.shields.io/badge/DOI-10.1007%2F978--3--031--43699--4__50-blue)](https://doi.org/10.1007/978-3-031-43699-4_50)
 
-[![License](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](https://github.com/Yarroudh/ZRect3D/blob/main/LICENSE)
-[![GeoScITY - Dev](https://img.shields.io/badge/GeoScITY-Dev-2ea44f)](https://www.geoscity.uliege.be)
-[![Springer](https://img.shields.io/badge/Springer-10.1007/978--3--031--43699--4_50-green?style=flat&link=https://doi.org/10.1007/978-3-031-43699-4_50)](https://doi.org/10.1007/978-3-031-43699-4_50)
+Optim3D reconstructs 3D buildings from **2D building footprints and classified airborne LiDAR**.
+It produces tiled [CityJSON](https://www.cityjson.org/) models at levels of detail
+(LoD) 1.2, 1.3 and 2.2.
 
-*Command-Line Interface (CLI) application for efficient and optimized reconstruction of large-scale 3D building models.*
+For large study areas, Optim3D divides the work into tiles based on the distribution
+of buildings. Each tile can be processed, inspected and retried independently.
+The command-line interface and Python API use the same project files.
 
-Optim3D is a powerful tool for efficient and scalable generation of highly detailed and large-scale 3D building models. The modeling process is based on [GeoFlow](https://github.com/geoflow3d/geoflow-bundle). The tool focuses mainly on preparing data for efficient reconstruction through indexing, tiling and parallel computing, which significantly reduces the processing time and resources required to generate large-scale 3D building models.
+[Installation](INSTALL.md) · [Docker Hub](https://hub.docker.com/r/yarroudh/optim3d) · [Tutorial](docs/source/tutorial.rst) · [Research paper](https://doi.org/10.1007/978-3-031-43699-4_50)
 
-<img src="https://user-images.githubusercontent.com/72500344/212364590-b7fd444d-ec26-4a8b-bda9-fd4e1669bc6e.png" alt="Workflow of 3D Reconstruction" width="500"/>
+## How it works
 
-## Documentation
+<img src="https://user-images.githubusercontent.com/72500344/212364590-b7fd444d-ec26-4a8b-bda9-fd4e1669bc6e.png" alt="Optim3D workflow from building footprints and LiDAR to tiled 3D building models" width="500"/>
 
-If you are using Optim3D, we highly recommend that you take the time to read the [documentation](https://optim3d.readthedocs.io/en/latest/).
+1. **Partition the footprints.** A quadtree divides dense neighborhoods into smaller
+   cells. Each building belongs to one cell based on its centroid, even when its
+   footprint crosses a cell boundary.
+2. **Index the point cloud.** [Entwine](https://entwine.io/) builds a spatial
+   index so each reconstruction job can read the points it needs.
+3. **Extract matching LiDAR tiles.** [PDAL](https://pdal.io/) crops the point cloud
+   around the full extent of each group of footprints. A buffer includes nearby
+   ground points for elevation estimates. These areas can overlap without
+   duplicating buildings.
+4. **Reconstruct and validate.** [GeoFlow](https://github.com/geoflow3d/geoflow-bundle)
+   reconstructs the tiles in parallel. Optim3D assigns tile-specific CityObject IDs
+   and checks building counts, object references and coordinate systems.
 
-## Installation
+## Quick start with Docker
 
-**NOTE:** Before installing <code>Optim3D</code>. It is important to have [GeoFlow-bundle](https://github.com/geoflow3d/geoflow-bundle/releases/tag/2022.06.17) installed on your machine. Please read the LICENSE file of <code>Geoflow-bundle</code> before usage.
+Docker is the recommended way to run Optim3D. The image includes Python, Entwine,
+PDAL, GeoFlow and OpenStreetMap support. It targets Linux AMD64 and runs on Apple
+Silicon through AMD64 emulation.
 
-### Requirements
-
-- Python >= 3.9
-- PDAL >= 2.4.0
-- Entwine >= 3.1.0
-- Geoflow-bundle >= 2022.06.17
-- click >= 8.0.1
-- geopandas >= 1.0.1
-- osmnx >= 2.0.1
-- rich >= 13.9.0
-
-### Download from PyPI
-
-You can install optim3d in your Conda environment by running the following commands:
-
-```bash
-conda create --name optimenv python==3.9
-conda activate optimenv
-conda install -c conda-forge pdal python-pdal
-conda install -c conda-forge entwine
-pip install optim3d
-```
-
-If conda is not installed on your machine, you can install it by following the instructions on the [official website](https://docs.conda.io/projects/conda/en/latest/user-guide/install/index.html).
-
-If installing PDAL and Python-PDAL is slow, you can use [Mamba](https://mamba.readthedocs.io/en/latest/) as a package manager. Mamba is a faster and more efficient package manager than Conda, particularly when it comes to installation, updates and dependency resolution. This is because Mamba is written in C++ and uses multithreading to parallelize operations, whereas Conda is written in Python and does not take advantage of multiple cores as effectively.
-
-Mamba can be used in a similar way to Conda for creating and managing Conda environments:
+The following example builds the image from the repository root and reconstructs
+two synthetic buildings using the [sample data generator](examples/sample.py).
 
 ```bash
-conda create --name optimenv python=3.9
-conda activate optimenv
-conda install mamba -c conda-forge
-mamba install pdal python-pdal -c conda-forge
-mamba install entwine -c conda-forge
-pip install optim3d
+docker build --platform linux/amd64 -t optim3d:local .
+
+docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" \
+  -v "$PWD:/data" --entrypoint python optim3d:local examples/sample.py
+
+docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" \
+  -v "$PWD:/data" optim3d:local run \
+  --footprints "sample-data/two buildings.gpkg" \
+  --pointcloud "sample-data/input scan.las" \
+  --max 1 --output results
 ```
 
-### Building from source
+The two buildings occupy opposite quadrants of the study area. The resulting
+models are `results/model/cityjson/tile_0.city.json` and
+`results/model/cityjson/tile_3.city.json`. The two empty quadrants produce no
+model files.
 
-You can also build everything from source (see [INSTALL.md](https://github.com/Yarroudh/Optim3D/blob/main/INSTALL.md)). A [Docker image](https://hub.docker.com/r/yarroudh/optim3d) is also available.
+The [installation guide](INSTALL.md) covers Docker Hub images, PowerShell and
+Python installations. The [Delft example](INSTALL.md#delft-example) demonstrates
+the workflow with AHN4 LiDAR and cadastral building footprints from PDOK.
 
-## Quick Start
+## Input data
 
-### Usage
+| Input | Requirements |
+| --- | --- |
+| Building footprints | Valid polygons or multipolygons with a defined coordinate reference system (CRS). GeoPackage and Shapefile are supported. |
+| Building IDs | An existing unique `OIDN` field or a column selected with `--id-field`. Otherwise, Optim3D generates IDs from row order. |
+| Point cloud | A LAS or LAZ file, or a directory of files sharing a CRS and compatible elevations. Each processing tile needs ground points (class 2) and building points (class 6). |
+| Project CRS | A projected CRS in metres. Optim3D estimates a local UTM zone for geographic footprints unless `--crs` specifies a target EPSG code. Only horizontal coordinates are transformed. |
 
-After installation, you have a small program called <code>optim3d</code>. Use <code>optim3d --help</code> to see the detailed help:
+OpenStreetMap can also supply footprints through `optim3d index2d --osm WEST SOUTH EAST NORTH`.
+The bounding box uses longitude and latitude in degrees.
 
-```
-Usage: optim3d [OPTIONS] COMMAND [ARGS]...
+## Running a project
 
-  CLI tool to manage full optimized reconstruction of large-scale 3D building
-  models.
-
-Options:
-  --help  Show this message and exit.
-
-Commands:
-  prepare      Prepare the output folder structure.
-  index2d      QuadTree indexing and tiling of 2D building footprints.
-  index3d      OcTree indexing of 3D point cloud using Entwine.
-  tile3d       Tiling of point cloud using the calculated processing areas.
-  reconstruct  Optimized 3D reconstruction of buildings using GeoFlow.
-  post         Postprocess the generated CityJSON files.
-```
-
-The process consists of six steps or <code>commands</code> that must be executed in a specific order to achieve the desired outcome.
-
-#### Step 1 : Prepare the output folder structure
-
-Before starting the 3D reconstruction process, it is necessary to prepare the output folder structure. This is done using the first command <code>prepare</code>. Use <code>optim3d prepare --help</code> to see the detailed help:
-
-```
-Usage: optim3d prepare [OPTIONS]
-
-  Prepare the output folder structure.
-
-Options:
-  --output PATH              Output directory.  [default: output]
-  --footprint_tiles PATH     Footprint tiles directory.  [default:
-                             footprint_tiles]
-  --indexed_pointcloud PATH  Indexed pointcloud directory.  [default:
-                             indexed_pointcloud]
-  --model PATH               Model directory.  [default: model]
-  --pointcloud_tiles PATH    Pointcloud tiles directory.  [default:
-                             pointcloud_tiles]
-  --folder_structure PATH    Folder structure file.  [default:
-                             folder_structure.xml]
-  --help                     Show this message and exit.
-```
-
-For example, you can use the following command to prepare the output folder structure:
+The `run` command executes the complete pipeline. The CLI examples use the
+[Docker shortcut](INSTALL.md#bash-and-zsh) or an installed Python package.
 
 ```bash
-optim3d prepare
+optim3d run --footprints buildings.gpkg --pointcloud lidar/ --output results --workers 4
+optim3d status --output results
+optim3d validate --output results --coverage
 ```
 
-This command will create the following folder structure in the <code>output</code> folder:
+The optional coverage check looks for at least one building-class LiDAR point
+inside every footprint. It helps identify gaps in the survey or misalignment
+between datasets. Geometric accuracy requires separate assessment.
 
-```bash
-├── output
-│   ├── footprint_tiles
-│   ├── indexed_pointcloud
-│   ├── model
-│   ├── pointcloud_tiles
-│   └── folder_structure.xml
+### Individual stages
+
+Each stage also runs independently, which allows the same point cloud index
+to serve multiple footprint partitions.
+
+| Command | Purpose |
+| --- | --- |
+| `prepare` | Create the project layout. Indexing also creates it automatically. |
+| `index2d` | Partition footprints and generate buffered processing areas. |
+| `index3d` | Build an Entwine Point Tile (EPT) index. |
+| `tile3d` | Write one LAS file per occupied tile in the footprint CRS. |
+| `reconstruct` | Generate CityJSON models and normalize CityObject IDs. |
+| `post` | Normalize IDs in existing CityJSON tiles. |
+| `validate` | Check the consistency of the project outputs. |
+
+By default, the quadtree targets up to 3,500 buildings per tile (`--max`) and
+adds a 10 m margin (`--buffer`). An optional vertex budget (`--max-vertices`)
+allows groups of complex footprints to split earlier. The default worker count
+depends on available CPU and memory.
+
+### Outputs and recovery
+
+The project directory contains the models, intermediate datasets, logs and
+processing history. The `tile_id` field in `processing_areas.gpkg` links each
+occupied tile to its footprint, point cloud and model files.
+
+```text
+results/
+├── project.toml
+├── progress.sqlite
+├── quadtree.gpkg
+├── processing_areas.gpkg
+├── footprint_tiles/tile_<id>.gpkg
+├── indexed_pointcloud/ept.json
+├── pointcloud_tiles/tile_<id>.las
+├── model/cityjson/tile_<id>.city.json
+└── logs/
 ```
 
-You can specify the output folder using the <code>--output</code> option. For example, to save the results in the <code>results</code> folder, use the following command:
+- **Resume an interrupted run** by repeating the original command with `--resume`.
+  Optim3D checks recorded parameters, file paths, sizes and modification times.
+- **Retry failed tiles** with `tile3d --retry-failed` or `reconstruct --retry-failed`
+  and the same `--output` directory. Per-tile logs record errors.
+- **Rebuild the point cloud index** with `index3d --force` when the source files
+  or index settings change. Separate project directories keep unrelated datasets
+  and their outputs isolated.
 
-```bash
-optim3d prepare --output results
+## Python API
+
+The [Python package](INSTALL.md#python-installation) exposes the full pipeline
+and individual stages through `Project`.
+
+```python
+from optim3d import Project
+
+project = Project("results")
+project.run("buildings.gpkg", "lidar/", max_workers=4, resume=True)
+project.validate(coverage=True)
 ```
 
-The file <code>folder_structure.xml</code> contains the structure of the output folder. You can modify it according to your needs, but it is recommended to keep the default structure.
+The default engine, `geoflow-docker`, uses the GeoFlow release bundled in the
+Optim3D container. A Python installation downloads and verifies the GeoFlow
+Docker image on first use. A native GeoFlow installation can be selected with
+`engine="geoflow"` in Python or `--engine geoflow` on the command line.
 
-#### Step 2 : 2D building footprints indexing and tiling
+## Research and citation
 
-Quadtree-based tiling scheme is used for spatial partitioning of building footprints. This assures that the reconstruction time per tile is more or less the same and that the tiles available for download are similar in file size. This is done using the first command <code>index2d</code>. Use <code>optim3d index2d --help</code> to see the detailed help:
+Optim3D was developed by [Anass Yarroudh](https://www.linkedin.com/in/anass-yarroudh/)
+at [GeoScITY, University of Liège](https://www.geoscity.uliege.be/).
 
-```
-Usage: optim3d index2d [OPTIONS] [FOOTPRINTS]
+Yarroudh, A., Kharroubi, A., & Billen, R. (2024).
+[Optim3D: Efficient and Scalable Generation of Large-Scale 3D Building Models](https://doi.org/10.1007/978-3-031-43699-4_50).
+In *Recent Advances in 3D Geoinformation Science*, pp. 835–849. Springer.
 
-  QuadTree indexing and tiling of 2D building footprints.
+[Software citation (BibTeX)](CITATION.bib) · [Paper citation (BibTeX)](docs/source/citation.rst)
 
-Options:
-  --output PATH                   Output directory.  [default: output]
-  --folder-structure PATH         Folder structure file.  [default:
-                                  folder_structure.xml]
-  --osm ('WEST', 'NORTH', 'EAST', 'SOUTH')
-                                  Download footprints from OSM in [west north
-                                  east south] format.  [default: -1, -1, -1,
-                                  -1]
-  --osm-save-path PATH            Path to save downloaded OSM footprints
-                                  (optional).
-  --quadtree-fname PATH           Filename for the QuadTree file (forced to
-                                  GPKG format).  [default: quadtree.gpkg]
-  --processing-areas-fname PATH   Filename for the processing areas file
-                                  (forced to GPKG format).  [default:
-                                  processing_areas.gpkg]
-  --crs INTEGER                   Coordinate Reference System (EPSG).
-  --max INTEGER                   Max number of buildings per tile.  [default:
-                                  3500]
-  --help                          Show this message and exit.
-```
-
-We recommend using a building footprints file instead of downloading from OSM. If your file path is <code>data/buildings.gpkg</code>, you can use the following command: 
-
-```bash
-optim3d index2d data/buildings.gpkg
-```
-
-If you changed the output folder structure, you can specify the output folder using the <code>--output</code> option. For example, to save the results in the <code>results</code> folder, use the following command:
-
-```bash
-optim3d index2d data/buildings.gpkg --output results
-```
-
-While it is possible to download building footprints from OSM, it is recommended to use a file instead. If you want to download building footprints from OSM, you can specify the bounding box using the <code>--osm</code> option. For example, to download building footprints in the bounding box [5.5, 50.6, 5.7, 50.8], use the following command:
-
-```bash
-optim3d index2d --osm 5.5 50.6 5.7 50.8
-```
-
-This will download the building footprints from OSM, index them using the quadtree scheme, and save the results in the <code>output</code> folder. You can specify the path to save the downloaded OSM footprints using the <code>--osm-save-path</code> option. For example, to save the downloaded OSM footprints in the <code>data</code> folder, use the following command:
-
-```bash
-optim3d index2d --osm 5.5 50.6 5.7 50.8 --osm-save-path osm_footprints.shp
-```
-
-#### Step 3 : OcTree indexing of the 3D point cloud
-
-Processing large point cloud datasets is hardware-intensive. Therefore, it is necessary to index the 3D point cloud before processing. The index structure makes it possible to stream only the parts of the data that are required, without having to download the entire dataset. In this case, the spatial indexing of the airborne point cloud is performed using an octree structure. This is done using the second command <code>index3d</code>. Use <code>optim3d index3d --help</code> to see the detailed help:
-
-```
-Usage: optim3d index3d [OPTIONS] POINTCLOUD
-
-  OcTree indexing of 3D point cloud using Entwine.
-
-Options:
-  --output PATH            Output directory.  [default: output]
-  --folder-structure PATH  Folder structure file.  [default:
-                           folder_structure.xml]
-  --help                   Show this message and exit.
-```
-
-For example, if your point cloud file is <code>data/pointcloud.laz</code>, you can use the following command:
-
-```bash
-optim3d index3d data/pointcloud.laz
-```
-
-#### Step 4 : Tiling of the 3D point cloud
-
-The tiling of the indexed point cloud is based on the processing areas already calculated. This is achieved using the third command <code>tile3d</code>. Use <code>optim3d tile3d --help</code> to see the detailed help:
-
-```
-Usage: optim3d tile3d [OPTIONS]
-
-  Tiling of point cloud using the calculated processing areas.
-
-Options:
-  --output PATH            Output directory.  [default: output]
-  --folder-structure PATH  Folder structure file.  [default:
-                           folder_structure.xml]
-  --areas PATH             Processing areas file.  [default:
-                           processing_areas.gpkg]
-  --max-workers INTEGER    Maximum number of workers for tiling.  [default: 8]
-  --help                   Show this message and exit.
-```
-
-For example, you can use the following command to tile the indexed point cloud:
-
-```bash
-optim3d tile3d
-```
-
-If you changed the processing area default file name, you can specify the path to the processing areas file using the <code>--areas</code> option. For example, if the processing areas file is <code>data/areas.gpkg</code>, you can use the following command:
-
-```bash
-optim3d tile3d --areas data/areas.gpkg
-```
-
-#### Step 5 : 3D reconstruction of building models tile by tile
-
-In this step, we perform the 3D reconstruction of building models. The process make use of GeoFlow to generate highly detailed 3D building models tile by tile. This is achieved using the fourth command <code>reconstruct</code>. Use <code>optim3d reconstruct --help</code> to see the detailed help:
-
-```
-Usage: optim3d reconstruct [OPTIONS]
-
-  Optimized 3D reconstruction of buildings using GeoFlow.
-
-Options:
-  --output PATH            Output directory.  [default: output]
-  --folder-structure PATH  Folder structure file.  [default:
-                           folder_structure.xml]
-  --max-workers INTEGER    Maximum number of workers for reconstruction.
-                           [default: 8]
-  --help                   Show this message and exit.
-```
-
-For example, you can use the following command to reconstruct the 3D building models:
-
-```bash
-optim3d reconstruct
-```
-
-The maximum number of workers for reconstruction can be specified using the <code>--max-workers</code> option. This parameter depends on your hardware configuration, and it is used to parallelize the reconstruction process. For example, to use 16 workers, you can use the following command:
-
-```bash
-optim3d reconstruct --max-workers 4
-```
-
-We recommend using a maximum number of workers less than the number of CPU cores available on your machine. This ensures that the reconstruction process does not consume all the resources and that the machine remains responsive. It also prevents the command from skipping tiles due to insufficient resources.
-
-
-#### Step 6 : Post-processing of CityJSON files
-
-The generated CityJSON files should be post-processed to correct the City Objects IDs. This is done using the fifth command <code>post</code>. Use <code>optim3d post --help</code> to see the detailed help:
-
-```
-Usage: optim3d post [OPTIONS]
-
-  Postprocess the generated CityJSON files.
-
-Options:
-  --output PATH            Output directory.  [default: output]
-  --folder-structure PATH  Folder structure file.  [default:
-                           folder_structure.xml]
-  --help                   Show this message and exit.
-```
-
-For example, you can use the following command to post-process the generated CityJSON files:
-
-```bash
-optim3d post
-```
-
-## Results
-
-The results of each command are saved in the <code>output</code> folder with the following structure:
-
-```bash
-├── output
-│   ├── footprint_tiles
-│   │   ├── *.cpg
-│   │   ├── *.dbf
-│   │   ├── *.prj
-│   │   ├── *.shp
-│   │   ├── *.shx
-│   ├── indexed_pointcloud
-│   │   ├── ept-data
-│   │   │   ├── *.laz
-│   │   ├── ept-hierarchy
-│   │   │   ├── 0-0-0-0.json
-│   │   ├── ept-sources
-│   │   │   ├── *.json
-│   │   ├── ept.json
-│   │   ├── ept-build.json
-│   ├── model
-│   │   ├── cityjson
-│   │   ├── *.city.json
-│   │   ├── obj
-│   │   ├── *.obj
-│   │   ├── *.obj.mtl
-│   ├── pointcloud_tiles
-│   │   ├── *.las
-│   ├── folder_structure.xml
-│   ├── processing_areas.gpkg
-│   └── quadtree.gpkg
-```
-
-The 3D building models can be inspected using [Ninja](https://github.com/cityjson/ninja), the official web viewer for CityJSON files.
-
-![image](https://user-images.githubusercontent.com/72500344/216613188-82d54c75-7e03-4ee7-8c1c-d081e0c1d4ac.png)
-
-## Docker Image
-
-**WARNING: The Docker image is outdated and does not include the latest version of Optim3D. We recommend building from source or using the PyPI package.**
-
-Optim3D is also available as [Docker image](https://hub.docker.com/r/yarroudh/optim3d).
-
-These are the steps to run Optim3D as a Docker container:
-
-1. First pull the image using the <code>docker pull</code> command:
-
-```bash
-docker pull yarroudh/optim3d
-```
-
-2. To run the Docker container and mount your data inside it, use the <code>docker run</code> command with the <code>-v</code> option to specify the path to the host directory and the path to the container directory where you want to mount the data folder. For example:
-
-```bash
-docker run -d -v ABSOLUTE_PATH_TO_HOST_DATA:/home/user/data yarroudh/optim3d
-```
-
-This command will start a Docker container in detached mode, mount the **ABSOLUTE_PATH_TO_HOST_DATA** directory on the host machine to the **/home/user/data** directory inside the container, and run the <code>yarroudh/optim3d</code> image. Do not change the path of the directory inside the container.
-
-3. Find the container ID and copy it. You can use the <code>docker ps</code> command to list all running containers and their IDs.
-4. Launch a command inside the container using <code>docker exec</code>, use the container ID or name and the command you want to run. For example:
-
-```bash
-docker exec CONTAINER_ID optim3d index2d data/FILE_NAME
-docker exec CONTAINER_ID optim3d index3d data/FILE_NAME
-docker exec CONTAINER_ID optim3d tiler3d
-docker exec CONTAINER_ID optim3d reconstruct
-docker exec CONTAINER_ID optim3d post
-```
-
-5. To copy the output of the command from the container to a local path, use the <code>docker cp</code> command with the container ID or name, the path to the file inside the container, and the path to the destination on the host machine. For example:
-
-- To copy the output of one command:
-```bash
-docker cp CONTAINER_ID:/home/user/output/footprint_tiles PATH_ON_HOST_MACHINE
-```
-This will copy the output of footprints tiling. Please check the results section for the output structure.
-
-- To copy the output of all the commands:
-```bash
-docker cp CONTAINER_ID:/home/user/output PATH_ON_HOST_MACHINE
-```
-
-6. Finally, after executing all the commands and copying the results to your local machine, you can stop the Docker container using the <code>docker stop</code> command followed by the container ID or name:
-
-```bash
-docker stop CONTAINER_ID
-```
-
-
-## Related repositories
-
-[Automatic correction of buildings ground floor elevation in 3D City Models](https://github.com/Yarroudh/ZRect3D)
-
-GeoFlow requires that the point cloud includes some ground points around the building so that it can determine the ground floor elevation. However, for aerial point clouds, buildings surrounded by others may not meet this condition which may result in inaccurate height estimation above the ground. This can be resolved using [ZRect3D](https://github.com/Yarroudh/zrect3d), a tool for automatic correction of buildings ground-floor elevation in CityJSON files using ground points from LiDAR data.
+The related [ZRect3D](https://github.com/Yarroudh/ZRect3D) project corrects
+ground-floor elevations in CityJSON models using LiDAR ground points.
 
 ## License
 
-This software is under the BSD 3-Clause "New" or "Revised" license which is a permissive license that allows you almost unlimited freedom with the software so long as you include the BSD copyright and license notice in it. Please read the [LICENSE](https://github.com/Yarroudh/Optim3D/blob/main/LICENSE) and the [COPYING](https://github.com/Yarroudh/Optim3D/blob/main/COPYING) files for more details.
-
-## Citation
-
-The recommended citation format for this repository is provided in the accompanying [BibTeX citation](https://github.com/Yarroudh/Optim3D/blob/main/CITATION.bib). Additionally, please make sure to comply with any licensing terms and conditions associated with the use of this repository.
-
-```bibtex
-@InProceedings{10.1007/978-3-031-43699-4_50,
-  author="Yarroudh, Anass
-  and Kharroubi, Abderrazzaq
-  and Billen, Roland",
-  editor="Kolbe, Thomas H.
-  and Donaubauer, Andreas
-  and Beil, Christof",
-  title="Optim3D: Efficient and Scalable Generation of Large-Scale 3D Building Models",
-  booktitle="Recent Advances in 3D Geoinformation Science",
-  year="2024",
-  publisher="Springer Nature Switzerland",
-  address="Cham",
-  pages="835--849",
-}
-```
-
-Yarroudh, A., Kharroubi, A., Billen, R. (2024). Optim3D: Efficient and Scalable Generation of Large-Scale 3D Building Models. In: Kolbe, T.H., Donaubauer, A., Beil, C. (eds) Recent Advances in 3D Geoinformation Science. 3DGeoInfo 2023. Lecture Notes in Geoinformation and Cartography. Springer, Cham. https://doi.org/10.1007/978-3-031-43699-4_50
-
-## About Optim3D
-
-This software was developped by [Anass Yarroudh](https://www.linkedin.com/in/anass-yarroudh/), a Research Engineer at the [GeoScITY department of the University of Liege](https://www.geoscity.uliege.be/).
-For more detailed information please contact us via <ayarroudh@uliege.be>, we are pleased to send you the necessary information.
+Optim3D is distributed under the [BSD 3-Clause License](LICENSE).
+See [COPYING](COPYING) for dependency notices. The bundled
+[GeoFlow release](https://github.com/geoflow3d/geoflow-bundle/tree/2022.06.17)
+has [separate license terms](https://github.com/geoflow3d/geoflow-bundle/blob/2022.06.17/LICENSE).

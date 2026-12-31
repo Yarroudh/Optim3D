@@ -1,0 +1,9 @@
+*
+!optim3d/
+!optim3d/**
+!pyproject.toml
+!environment.yml
+!README.md
+!LICENSE
+!COPYING
+**/__pycache__/

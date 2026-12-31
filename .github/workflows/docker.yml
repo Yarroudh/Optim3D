@@ -1,0 +1,73 @@
+name: Docker Hub
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v[0-9]*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      IMAGE: yarroudh/optim3d
+      PUBLISH: >-
+        ${{ github.repository == 'Yarroudh/Optim3D' &&
+            github.event_name != 'pull_request' &&
+            (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build once for testing and publication
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: optim3d:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Reconstruct and validate two buildings offline
+        run: bash tests/docker-smoke.sh optim3d:test
+
+      - name: Log in to Docker Hub
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v4
+        with:
+          username: yarroudh
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Publish the tested image
+        if: env.PUBLISH == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          tags=("sha-${GITHUB_SHA}")
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            tags+=(latest)
+          elif [[ "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?)$ ]]; then
+            tags+=("${BASH_REMATCH[1]}")
+          else
+            echo "Expected a version tag such as v1.2.3" >&2
+            exit 1
+          fi
+          for tag in "${tags[@]}"; do
+            docker tag optim3d:test "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+            echo "Published \`$IMAGE:$tag\`" >> "$GITHUB_STEP_SUMMARY"
+          done

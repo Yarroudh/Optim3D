@@ -1,1 +1,1 @@
-recursive-include optim3d/config *
+include examples/sample.py examples/delft.py benchmarks/partition.py environment.yml INSTALL.md CITATION.bib COPYING

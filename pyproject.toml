@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "optim3d"
+version = "1.0.0.dev0"
+description = "Adaptive tiling and large-scale reconstruction of 3D buildings"
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{name = "Anass Yarroudh", email = "ayarroudh@uliege.be"}]
+dependencies = [
+  "click>=8.1.8", "geopandas>=1.0.1", "numpy>=1.23", "shapely>=2",
+  "pyproj>=3.4", "rich>=13", "psutil>=5.9", "laspy>=2.5", "filelock>=3.12",
+  "tomli>=2; python_version < '3.11'",
+]
+
+[project.urls]
+Repository = "https://github.com/Yarroudh/Optim3D"
+
+[project.scripts]
+optim3d = "optim3d.cli:cli"
+
+[project.optional-dependencies]
+osm = ["osmnx>=2.0.1"]
+test = ["pytest>=8", "ruff>=0.11", "build"]
+docs = ["sphinx>=7", "sphinx-rtd-theme", "sphinx-click"]
+
+[tool.setuptools]
+packages = ["optim3d", "optim3d.config"]
+
+[tool.setuptools.package-data]
+"optim3d.config" = ["*.json"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+extend-select = ["I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

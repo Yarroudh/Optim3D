@@ -1,8 +1,12 @@
-.gitignore
 __pycache__/
 build/
 dist/
 *.egg-info/
-test/
 output/
 .DS_Store
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+docs/source/_build/
+sample-data/

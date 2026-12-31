@@ -1,0 +1,18 @@
+name: optim3d
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - pip
+  - pdal>=2.6,<3
+  - entwine>=3.1,<4
+  - geopandas>=1.0.1
+  - shapely>=2
+  - pyproj>=3.4
+  - laspy>=2.5
+  - numpy
+  - click>=8.1.8
+  - rich
+  - psutil
+  - filelock

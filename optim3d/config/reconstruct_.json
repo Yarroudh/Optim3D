@@ -1330,7 +1330,6 @@
       },
       "parameters": {
         "min_dist_to_line": 1.0,
-        "min_length": 0.0,
         "min_neighb_pts": 5
       },
       "position": [
