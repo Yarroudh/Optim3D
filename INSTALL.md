@@ -121,11 +121,9 @@ access token for `yarroudh` with Read and Write permissions as the
 [GitHub Actions repository secret](https://github.com/Yarroudh/Optim3D/settings/secrets/actions)
 `DOCKERHUB_TOKEN`. Use a token dedicated to this workflow.
 
-- Pull requests to `main` build and smoke-test without logging in.
-- Pushes and manual runs on `main` publish `latest` and `sha-<full commit SHA>`.
-- Version tags such as `v1.2.3` publish `1.2.3` and the commit tag. Version
-  tags leave `latest` unchanged.
-- Forks cannot publish through this workflow. The tested image is pushed directly.
+Pushes and manual runs on `main` publish only `yarroudh/optim3d:latest` after
+the image passes its tests. Pull requests build and test the image without
+logging in. Forks cannot publish through this workflow.
 
 The bundled [GeoFlow sources](https://github.com/geoflow3d/geoflow-bundle/tree/2022.06.17)
 and upstream license notice are separate from Optim3D's BSD license. The image

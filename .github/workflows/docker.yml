@@ -5,7 +5,6 @@ on:
     branches: [main]
   push:
     branches: [main]
-    tags: ['v[0-9]*']
   workflow_dispatch:
 
 permissions:
@@ -20,11 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      IMAGE: yarroudh/optim3d
+      IMAGE: yarroudh/optim3d:latest
       PUBLISH: >-
         ${{ github.repository == 'Yarroudh/Optim3D' &&
             github.event_name != 'pull_request' &&
-            (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+            github.ref == 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,12 +37,12 @@ jobs:
           context: .
           platforms: linux/amd64
           load: true
-          tags: optim3d:test
+          tags: ${{ env.IMAGE }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Reconstruct and validate two buildings offline
-        run: bash tests/docker-smoke.sh optim3d:test
+        run: bash tests/docker-smoke.sh "$IMAGE"
 
       - name: Log in to Docker Hub
         if: env.PUBLISH == 'true'
@@ -54,20 +53,4 @@ jobs:
 
       - name: Publish the tested image
         if: env.PUBLISH == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          tags=("sha-${GITHUB_SHA}")
-          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            tags+=(latest)
-          elif [[ "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?)$ ]]; then
-            tags+=("${BASH_REMATCH[1]}")
-          else
-            echo "Expected a version tag such as v1.2.3" >&2
-            exit 1
-          fi
-          for tag in "${tags[@]}"; do
-            docker tag optim3d:test "$IMAGE:$tag"
-            docker push "$IMAGE:$tag"
-            echo "Published \`$IMAGE:$tag\`" >> "$GITHUB_STEP_SUMMARY"
-          done
+        run: docker push "$IMAGE"
