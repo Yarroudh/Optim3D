@@ -13,6 +13,18 @@ individual roof surfaces.
 
 [Installation](INSTALL.md) · [Docker Hub](https://hub.docker.com/r/yarroudh/optim3d) · [Tutorial](docs/source/tutorial.rst) · [Benchmark](benchmarks/README.md) · [Research paper](https://doi.org/10.1007/978-3-031-43699-4_50)
 
+## Introducing Facet
+
+<img src="docs/assets/facet.png" align="right" width="112" alt="Facet logo" />
+
+**Facet** is Optim3D’s new default engine for 3D building reconstruction.
+Written in Rust, it is optimized to process buildings in parallel within
+and across tiles.
+
+In the [Marseille benchmark](benchmarks/README.md), Facet reconstructed
+**252 buildings in 4.01 seconds** across all four levels of detail.
+The mean absolute roof height error was **17.2 cm** at LoD 2.2.
+
 ## Quick start with Docker
 
 The [official Optim3D image](https://hub.docker.com/r/yarroudh/optim3d)
@@ -51,8 +63,8 @@ accepts a bounding box in degrees in the order west, south, east, north.
 
 ## Reconstruction
 
-**Facet** is Optim3D’s default reconstruction engine. It fits planes to
-LiDAR points and uses their intersections to locate ridges and valleys.
+Facet fits planes to LiDAR points and uses their intersections to locate
+ridges and valleys.
 Changes in elevation separate sections of a building, such as a garage
 and the main house.
 
@@ -90,8 +102,7 @@ for estimating ground elevation. The default target is 3,500 buildings per
 tile (`--max`) with a 10 m margin (`--buffer`). For complex footprints,
 `--max-vertices` limits the number of vertices per tile.
 
-Facet processes buildings in parallel within and across tiles. Set
-`--workers` to limit the total number of workers.
+Use `--workers` to limit the total number of workers across all tiles.
 
 ### Project files and recovery
 
