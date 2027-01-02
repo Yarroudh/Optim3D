@@ -7,3 +7,8 @@
 !LICENSE
 !COPYING
 **/__pycache__/
+!engine/
+!engine/Cargo.toml
+!engine/Cargo.lock
+!engine/src/
+!engine/src/**

@@ -20,16 +20,23 @@ jobs:
       - run: python -m pytest -q
       - if: matrix.python == '3.12'
         run: |
-          ruff check optim3d tests examples benchmarks
-          ruff format --check optim3d tests examples benchmarks
+          ruff check optim3d tests
+          ruff format --check optim3d tests
           python -m build
           python -m pip install ".[docs]"
           sphinx-build -W -b html docs/source build/docs
 
-  native:
+  facet:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Build and test Facet
+        working-directory: engine
+        run: |
+          cargo fmt --check
+          cargo test --locked
+          cargo build --release --locked
+          echo "$PWD/target/release" >> "$GITHUB_PATH"
       - uses: mamba-org/setup-micromamba@v2
         with:
           environment-file: environment.yml
@@ -39,4 +46,5 @@ jobs:
           python -m pip install . pytest
           command -v pdal
           command -v entwine
-          python -m pytest -q tests/test_native.py
+          command -v optim3d-facet
+          python -m pytest -q tests/test_pipeline.py tests/test_rust.py

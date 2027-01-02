@@ -11,7 +11,7 @@ from pathlib import Path
 import geopandas as gpd
 from filelock import FileLock
 
-from . import cityjson, geoflow, pointcloud, spatial
+from . import cityjson, facet, geoflow, pointcloud, spatial
 from .execution import journal, recall, remember, run_tasks, stamp
 
 try:
@@ -20,7 +20,14 @@ except ImportError:
     import tomli as tomllib
 
 
+DEFAULT_ENGINE = "facet"
+ENGINES = (DEFAULT_ENGINE, *geoflow.ENGINES)
+
 FOLDERS = ("footprint_tiles", "indexed_pointcloud", "pointcloud_tiles", "model")
+
+
+def reconstruction_executable(engine):
+    return facet.EXECUTABLE if engine == "facet" else geoflow.executable(engine)
 
 
 def needed(*names):
@@ -260,16 +267,25 @@ class Project:
 
             return run_tasks(db, "tile3d", list(bounds), job, signature, self.cloud, **execution)
 
-    def reconstruct(self, *, engine=geoflow.DEFAULT_ENGINE, **execution):
-        needed(geoflow.executable(engine))
-        docker = geoflow.uses_docker(engine)
-        backend = geoflow.image_id() if docker else engine
+    def reconstruct(self, *, engine=DEFAULT_ENGINE, **execution):
+        program = reconstruction_executable(engine)
+        needed(program)
+        if engine == "facet":
+            backend = [engine, stamp(shutil.which(program)), stamp(facet.__file__)]
+            configs = []
+        else:
+            docker = geoflow.uses_docker(engine)
+            backend = geoflow.image_id() if docker else engine
+            configs = [stamp(p) for p in sorted(geoflow.CONFIG.glob("*.json"))]
         with self.lock, journal(self.root) as db:
             areas = self._areas(db)
             crs = spatial.metric_crs(areas.crs)
             current = recall(db, "index2d", {})
             expected = dict(zip(current.get("ids", []), current.get("files", [])[2:]))
-            configs = [stamp(p) for p in sorted(geoflow.CONFIG.glob("*.json"))]
+            if engine == "facet":
+                execution["max_workers"], threads = facet.parallelism(
+                    len(areas), execution.get("max_workers")
+                )
 
             def signature(i):
                 self._check_job(db, "tile3d", i, self.cloud(i))
@@ -291,16 +307,22 @@ class Project:
                         f"Missing identifiers, empty features or incorrect CRS in {footprint}"
                     )
                 pointcloud.inspect_las(self.cloud(i), crs)
-                geoflow.reconstruct(
-                    i,
-                    footprint,
-                    self.cloud(i),
-                    self.model_file(i),
-                    crs,
-                    self.logs / f"reconstruct_{i}.log",
-                    expected=len(data),
-                    docker=docker,
-                )
+                log = self.logs / f"reconstruct_{i}.log"
+                if engine == "facet":
+                    facet.reconstruct(
+                        i, data, self.cloud(i), self.model_file(i), log, threads=threads
+                    )
+                else:
+                    geoflow.reconstruct(
+                        i,
+                        footprint,
+                        self.cloud(i),
+                        self.model_file(i),
+                        crs,
+                        log,
+                        expected=len(data),
+                        docker=docker,
+                    )
                 return f"{len(data)} footprints"
 
             return run_tasks(
@@ -398,10 +420,10 @@ class Project:
         max_vertices=None,
         id_field=None,
         notify=None,
-        engine=geoflow.DEFAULT_ENGINE,
+        engine=DEFAULT_ENGINE,
         **execution,
     ):
-        needed("entwine", "pdal", geoflow.executable(engine))
+        needed("entwine", "pdal", reconstruction_executable(engine))
         if geoflow.uses_docker(engine):
             geoflow.image_id()
         self.prepare()

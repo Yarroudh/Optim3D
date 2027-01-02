@@ -1,35 +1,33 @@
 Tutorial
 ========
 
-From a source checkout, use the session shortcut from :doc:`docker`.
-Generate two footprints and a classified point cloud with the same image.
+Start in a directory containing a building footprint file named
+``buildings.gpkg`` and a folder named ``lidar`` with classified LAS or LAZ
+files. For Docker, use the shell shortcut from :doc:`docker`.
 
 .. code-block:: bash
 
-   docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" \
-     -v "$PWD:/data" --entrypoint python yarroudh/optim3d:latest examples/sample.py
-   optim3d index2d "sample-data/two buildings.gpkg" --max 1
-   optim3d index3d "sample-data/input scan.las"
+   optim3d doctor
+   optim3d index2d buildings.gpkg
+   optim3d index3d lidar/
    optim3d tile3d
    optim3d status
 
-The lower-left and upper-right quadrants contain buildings. Their tile IDs
-are 0 and 3. Empty quadrants appear only in the quadtree layer. The footprint
-tiles, buffered processing areas and LAS tiles share these IDs.
-
-Run the remaining stages with the default GeoFlow engine.
+Each occupied tile has a set of footprints and a matching LAS file.
+Reconstruct the buildings with Facet and check the outputs.
 
 .. code-block:: bash
 
    optim3d reconstruct
-   optim3d validate
+   optim3d validate --coverage
 
-To process everything in one command, run the following. Keep the same input paths
-and partitioning options when resuming an interrupted job.
+Open the CityJSON tiles in ``output/model/cityjson/``. Choose LoD 2.2 to
+inspect roof shapes. To repeat the entire workflow and skip completed
+stages with unchanged inputs, run the following command.
 
 .. code-block:: bash
 
-   optim3d run --footprints "sample-data/two buildings.gpkg" --pointcloud "sample-data/input scan.las" --max 1 --resume
+   optim3d run --footprints buildings.gpkg --pointcloud lidar/ --resume
 
 Command reference
 -----------------

@@ -1,9 +1,9 @@
 Docker
 ======
 
-From the directory with your footprints and LiDAR, run the following in
-Bash or Zsh. The `Docker Hub image <https://hub.docker.com/r/yarroudh/optim3d>`_
-uses Linux amd64. On Apple Silicon, enable amd64 emulation.
+The `Docker Hub image <https://hub.docker.com/r/yarroudh/optim3d>`_ requires
+support for Linux AMD64 containers. Run the following commands in Bash or
+Zsh from the directory containing your footprints and LiDAR files.
 
 .. code-block:: bash
 
@@ -18,7 +18,8 @@ uses Linux amd64. On Apple Silicon, enable amd64 emulation.
 
 The shell shortcut works for the rest of the session. Use paths relative to
 the mounted directory. All commands see the same inputs and output directory.
-GeoFlow runs inside the image without a Docker socket or nested containers.
+Facet runs by default. The optional GeoFlow engine also runs inside the
+image without a Docker socket or nested containers.
 
 Local builds
 ------------

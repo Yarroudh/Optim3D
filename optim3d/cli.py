@@ -13,17 +13,18 @@ from rich.console import Console
 from rich.table import Table
 
 from . import Project, __version__, geoflow
-from .execution import workers
+from .execution import cpu_workers, workers
+from .project import DEFAULT_ENGINE, ENGINES, reconstruction_executable
 
 POSITIVE = click.IntRange(min=1)
 PATH = click.Path(path_type=Path)
 INPUT = click.Path(exists=True, path_type=Path)
 engine_option = click.option(
     "--engine",
-    type=click.Choice(list(geoflow.ENGINES)),
-    default=geoflow.DEFAULT_ENGINE,
+    type=click.Choice(ENGINES),
+    default=DEFAULT_ENGINE,
     show_default=True,
-    help="Use bundled GeoFlow or its Docker release. Choose geoflow for a native installation.",
+    help="Choose Facet, a local GeoFlow installation or GeoFlow in Docker.",
 )
 
 
@@ -88,13 +89,13 @@ def execution_options(func):
         "--max-workers",
         "--workers",
         type=POSITIVE,
-        help="Parallel jobs. Defaults to a CPU and RAM estimate.",
+        help="Limit parallel jobs. Facet shares this budget across tiles and Rust threads.",
     )(func)
     func = click.option(
         "--retries",
         type=click.IntRange(min=0),
         default=0,
-        help="Retries per failed native command.",
+        help="Retries per failed command.",
     )(func)
     return click.option(
         "--resume", is_flag=True, help="Skip completed tiles with unchanged inputs and outputs."
@@ -220,12 +221,15 @@ def status(output, folder_structure):
 @cli.command()
 @engine_option
 def doctor(engine):
-    """Check native programs, PROJ and local resources."""
+    """Check required programs, PROJ and local resources."""
     click.echo(f"Optim3D {__version__} on Python {sys.version.split()[0]}")
     click.echo(
-        f"Available RAM {psutil.virtual_memory().available / 2**30:.1f} GiB, free disk {shutil.disk_usage('.').free / 2**30:.1f} GiB, default workers {workers()}"
+        f"Available RAM {psutil.virtual_memory().available / 2**30:.1f} GiB, free disk {shutil.disk_usage('.').free / 2**30:.1f} GiB, default tile workers {workers()}"
     )
-    checks = {name: shutil.which(name) for name in ("entwine", "pdal", geoflow.executable(engine))}
+    if engine == "facet":
+        click.echo(f"Default Facet worker budget {cpu_workers()} across all tiles")
+    program = reconstruction_executable(engine)
+    checks = {name: shutil.which(name) for name in ("entwine", "pdal", program)}
     if geoflow.uses_docker(engine) and checks["docker"]:
         checks[geoflow.IMAGE] = geoflow.image_id()
     proj = Path(datadir.get_data_dir()) / "proj.db"

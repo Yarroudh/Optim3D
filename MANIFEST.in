@@ -1,1 +1,4 @@
-include examples/sample.py examples/delft.py benchmarks/partition.py environment.yml INSTALL.md CITATION.bib COPYING
+include environment.yml INSTALL.md CITATION.bib COPYING
+include engine/Cargo.toml engine/Cargo.lock
+recursive-include engine/src *.rs
+include tests/sample.py tests/__init__.py

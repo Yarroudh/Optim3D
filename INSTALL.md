@@ -2,13 +2,10 @@
 
 ## Docker (recommended)
 
-Install Docker Desktop or Docker Engine with Linux containers. The
-[Optim3D image](https://hub.docker.com/r/yarroudh/optim3d) packages the CLI,
-Entwine, PDAL, OSMnx and GeoFlow in a single Linux amd64 image. On Apple
-Silicon, enable amd64 emulation. No Docker socket mount is needed.
-For large jobs on Apple Silicon, the [Python installation](#python-installation)
-can reduce emulation overhead by running Entwine and PDAL natively and using
-Docker only for GeoFlow.
+Install Docker Desktop or Docker Engine with support for Linux AMD64
+containers. The [Optim3D image](https://hub.docker.com/r/yarroudh/optim3d)
+includes the CLI, Entwine, PDAL, OSMnx, Facet and GeoFlow. Both engines
+run inside the container without a Docker socket mount.
 
 From a directory containing your inputs, pull the image and define a session
 shortcut. Keep the same data directory mounted at `/data` for all stages.
@@ -40,19 +37,18 @@ Use paths relative to the mounted folder. In PowerShell, replace `optim3d`
 with `Invoke-Optim3D`. The output stays on the host.
 
 ```bash
-optim3d run --footprints buildings.gpkg --pointcloud lidar/ --crs 28992 --workers 2
+optim3d run --footprints buildings.gpkg --pointcloud lidar/ --workers 2
 optim3d validate --coverage
 optim3d status
 ```
 
-Use a projected EPSG code in metres for your region. The example uses Dutch
-RD New. After pulling the image, local reconstruction works offline. OSM
-downloads and the Delft sample download require network access.
+Facet runs by default. Local inputs work offline after the image is
+installed. Downloading OpenStreetMap footprints requires network access.
+Use `--crs` to select a projected EPSG code in metres for the study area.
 
 ## Build from source
 
-Use this option before the first publication of the new image or to test a
-development checkout. The legacy 2023 Docker Hub image lacks `doctor`.
+Build the current checkout to use changes that have yet to reach Docker Hub.
 
 ```bash
 docker build --platform linux/amd64 -t optim3d:local .
@@ -66,52 +62,83 @@ whole pipeline with networking disabled.
 
 ## Python installation
 
-For notebooks or local development, create a Conda environment from the
-checkout. Run these commands in a new shell without the Docker shortcut.
+For notebooks or local development, install Conda and Rust 1.89 or newer.
+Make sure Cargo's binary directory is on PATH. From the repository root,
+run these commands in a new shell without the Docker shortcut.
 
 ```bash
 conda env create -f environment.yml
 conda activate optim3d
 python -m pip install -e ".[osm]"
+cargo install --locked --path engine
 optim3d doctor
 ```
 
-Python installations default to `geoflow-docker`. With Docker running,
-`doctor`, `run` and `reconstruct` automatically fetch the official
-[GeoFlow 2022.06.17 image](https://github.com/geoflow3d/geoflow-bundle/releases/tag/2022.06.17)
-if missing. The first download is about 104 MB. Optim3D checks the archive's
-SHA-256 and the Docker image ID. Later calls reuse the local image. No Docker
-access or download occurs during pip installation, import or footprint indexing.
+Cargo installs `optim3d-facet`. Docker builds include this executable.
+A Python installation can use Facet without Docker.
 
-For offline setup, transfer the upstream `lod22-reconstruct-2022.06.17-docker.tar`
-and load it with `docker load -i lod22-reconstruct-2022.06.17-docker.tar`.
-If the native GeoFlow bundle and plugins are already on PATH, select
-`--engine geoflow` on `doctor`, `run` and `reconstruct` or pass
-`engine="geoflow"` to the corresponding Python processing methods.
+## Facet
 
-## Delft example
+Facet is the default engine for `run`, `reconstruct` and `doctor`.
+To select it explicitly, use `--engine facet` or pass `engine="facet"`
+to `Project.run` or `Project.reconstruct`.
 
-From a checkout, fetch a 310 m × 360 m crop of
-[AHN4](https://www.ahn.nl/dataroom) and matching
-[Kadaster BAG polygons via PDOK](https://api.pdok.nl/kadaster/bag/ogc/v2/collections/pand).
-The script selects buildings in use with a recorded use function, construction
-before 2020 and space for a 10 m margin. BAG changes over time. Skip the first
-command if the sample files already exist.
+### Parallel reconstruction
 
-```bash
-docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" \
-  -v "$PWD:/data" --entrypoint python yarroudh/optim3d:latest examples/delft.py
-cd output/ahn-check
-optim3d run --footprints buildings.gpkg --pointcloud ahn4.las --output delft \
-  --crs 28992 --id-field identificatie --max 20 --workers 2 --resume
-optim3d validate --output delft --coverage
-optim3d status --output delft
-```
+Facet uses Rayon for point assignment and roof fitting. It writes
+the results in footprint order to keep object IDs and vertex indices stable.
+Use `--workers` on `run` or `reconstruct` to set the total worker budget.
+The equivalent Python option is `max_workers`.
 
-For a Python installation, replace the first command with `python examples/delft.py`.
-Models appear in `delft/model/cityjson/`. The original BAG identifier is
-available as `OGRLoader.identificatie` on each Building. Read the value as a
-string to preserve leading zeroes.
+The default budget leaves one CPU free where possible and uses up to eight
+workers. Optim3D limits simultaneous tile processes based on available RAM
+and divides the budget evenly among them. For example, with eight workers
+and two simultaneous tiles, each tile can use four Rust threads. A single
+tile can use all eight. Each tile uses at most one thread per footprint
+component. The reconstruction logs record the thread count and the time
+spent assigning points and fitting roofs.
+
+### Input and output
+
+The engine reads class 6 building points inside each polygon and class 2
+ground points within 10 metres. It tries to estimate ground within 4 metres
+first. Keep the default 10 metre buffer when tiling. Each Building stores
+the source attributes and a LoD 0 footprint. Each connected component
+with enough data becomes one BuildingPart with three CityJSON solids.
+
+* LoD 1.2 uses the 70th percentile of observed roof heights.
+* LoD 1.3 groups adjoining roof planes into blocks. It merges neighbouring
+  blocks when their representative heights differ by less than two metres.
+* LoD 2.2 fits roof planes and joins them at ridges, valleys and steps.
+  The solver can straighten small irregularities along interior steps by
+  up to 30 cm.
+
+View one level at a time. All levels share the same vertex table.
+The engine assumes vertical walls and planar roof faces. It cannot infer
+overhangs, balconies or curved roofs.
+
+Each BuildingPart records `roof_type`, `roof_points`, `ground`, `fit_mae`
+and `fallback`. The fit statistic is the mean absolute vertical difference
+in metres on input points before the final edge cleanup. A fallback indicates a flat roof substituted
+when the fitted solid failed construction. The separate `lod13_fallback`
+flag marks parts that use the LoD 1.2 solid for LoD 1.3. Check `facet_issues` on Buildings
+for components omitted due to missing observations or invalid geometry.
+A tile fails if no components can be modelled. Project validation checks
+counts and references, so review these attributes for completeness.
+
+## Optional GeoFlow engines
+
+Use `--engine geoflow-docker` on `run`, `reconstruct` or `doctor` to select
+GeoFlow. The Optim3D container runs the bundled release directly. From a
+Python installation, Optim3D downloads and verifies the official
+[GeoFlow image](https://github.com/geoflow3d/geoflow-bundle/releases/tag/2022.06.17)
+on first use. Docker must be running. For offline setup, transfer and load
+the image with `docker load -i lod22-reconstruct-2022.06.17-docker.tar`.
+
+If `geof` and its building reconstruction plugins are installed locally,
+use `--engine geoflow`. The Python options are `engine="geoflow-docker"`
+and `engine="geoflow"`. Switching engines replaces the CityJSON files
+in a project. Use separate output folders to keep both sets of models.
 
 ## Docker Hub publication
 

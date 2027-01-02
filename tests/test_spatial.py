@@ -6,8 +6,8 @@ import pytest
 from pyproj import CRS
 from shapely.geometry import box
 
-from examples.sample import sample
 from optim3d import Project, pointcloud, spatial
+from tests.sample import sample
 
 
 def test_partition_boundaries_and_budget():

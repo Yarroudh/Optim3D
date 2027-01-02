@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from examples.sample import sample
 from optim3d import Project, cityjson, execution, geoflow
 from optim3d.cli import cli
+from tests.sample import sample
 
 
 def model():
@@ -43,7 +43,7 @@ def test_post_atomic_and_idempotent(tmp_path):
     assert path.read_text() == json.dumps(data)
 
 
-def test_native_error_logging(tmp_path):
+def test_command_error_logging(tmp_path):
     log = tmp_path / "folder with spaces" / "failure.log"
     with pytest.raises(RuntimeError, match="code 42"):
         execution.execute([sys.executable, "-c", "print('oops');raise SystemExit(42)"], log)
@@ -60,7 +60,7 @@ def test_tile_failures_and_resume(tmp_path, monkeypatch):
     def job(i):
         attempted.append(i)
         if i == 3 and attempted.count(i) <= 2:
-            raise RuntimeError("native error")
+            raise RuntimeError("command error")
         path(i).write_text("ok")
 
     with execution.journal(tmp_path) as db:

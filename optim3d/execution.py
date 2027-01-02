@@ -15,9 +15,15 @@ from time import sleep
 import psutil
 
 
+def cpu_workers():
+    """Leave one CPU free when possible."""
+    count = getattr(os, "process_cpu_count", os.cpu_count)()
+    return max(1, min(8, (count or 2) - 1))
+
+
 def workers():
-    """Leave a core free and budget roughly 2 GiB per native job."""
-    return max(1, min(8, (os.cpu_count() or 2) - 1, psutil.virtual_memory().available // (2**31)))
+    """Budget roughly 2 GiB per concurrent tile process."""
+    return max(1, min(cpu_workers(), psutil.virtual_memory().available // (2**31)))
 
 
 def execute(args, log, *, cwd=None, stdin=None):

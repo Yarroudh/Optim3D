@@ -14,13 +14,13 @@ from .cityjson import postprocess
 from .execution import execute
 
 CONFIG = Path(__file__).parent / "config"
-DEFAULT_ENGINE = "geoflow-docker"
-ENGINES = (DEFAULT_ENGINE, "geoflow")
+DOCKER_ENGINE = "geoflow-docker"
+ENGINES = (DOCKER_ENGINE, "geoflow")
 
 
 def uses_docker(engine):
     # The all-in-one image already contains the same GeoFlow release.
-    return engine == DEFAULT_ENGINE and os.environ.get("OPTIM3D_BUNDLED_GEOFLOW") != "1"
+    return engine == DOCKER_ENGINE and os.environ.get("OPTIM3D_BUNDLED_GEOFLOW") != "1"
 
 
 def executable(engine):
