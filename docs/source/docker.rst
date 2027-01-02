@@ -21,6 +21,9 @@ the mounted directory. All commands see the same inputs and output directory.
 Facet runs by default. The optional GeoFlow engine also runs inside the
 image without a Docker socket or nested containers.
 
+To pull from GitHub Container Registry, use ``ghcr.io/yarroudh/optim3d:latest``
+in place of ``yarroudh/optim3d:latest`` in both the pull command and the shortcut.
+
 Local builds
 ------------
 
@@ -31,5 +34,4 @@ From the repository root, build and test the current checkout.
    docker build --platform linux/amd64 -t optim3d:local .
    bash tests/docker-smoke.sh optim3d:local
 
-Use ``optim3d:local`` in the shortcut to run this build. This also works if
-Docker Hub still serves the legacy image without the doctor command.
+Use ``optim3d:local`` in the shortcut to run this build.

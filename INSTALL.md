@@ -7,6 +7,10 @@ containers. The [Optim3D image](https://hub.docker.com/r/yarroudh/optim3d)
 includes the CLI, Entwine, PDAL, OSMnx, Facet and GeoFlow. Both engines
 run inside the container without a Docker socket mount.
 
+The commands below use Docker Hub. To use GitHub Container Registry,
+replace `yarroudh/optim3d:latest` with `ghcr.io/yarroudh/optim3d:latest`
+in the pull command and the shortcut.
+
 From a directory containing your inputs, pull the image and define a session
 shortcut. Keep the same data directory mounted at `/data` for all stages.
 
@@ -144,17 +148,22 @@ use `--engine geoflow`. The Python options are `engine="geoflow-docker"`
 and `engine="geoflow"`. Switching engines replaces the CityJSON files
 in a project. Use separate output folders to keep both sets of models.
 
-## Docker Hub publication
+## Docker image publication
 
-The [Docker Hub workflow](.github/workflows/docker.yml) targets
-`yarroudh/optim3d`. A repository maintainer must add a Docker Hub personal
-access token for `yarroudh` with Read and Write permissions as the
+The [Docker workflow](.github/workflows/docker.yml) builds and tests one
+image. Pushes and manual runs on `main` publish it to both registries
+using only the `latest` tag. Pull requests and forks run the tests without
+logging in or publishing.
+
+For Docker Hub, add a personal access token for `yarroudh` with Read and
+Write permissions as the
 [GitHub Actions repository secret](https://github.com/Yarroudh/Optim3D/settings/secrets/actions)
 `DOCKERHUB_TOKEN`. Use a token dedicated to this workflow.
 
-Pushes and manual runs on `main` publish only `yarroudh/optim3d:latest` after
-the image passes its tests. Pull requests build and test the image without
-logging in. Forks cannot publish through this workflow.
+GitHub Container Registry uses the automatic `GITHUB_TOKEN` with
+`packages: write`. After the first push, set the container package's
+[visibility to public](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
+to allow anonymous pulls.
 
 The bundled [GeoFlow sources](https://github.com/geoflow3d/geoflow-bundle/tree/2022.06.17)
 and upstream license notice are separate from Optim3D's BSD license. The image

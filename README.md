@@ -3,6 +3,8 @@
 # Optim3D
 
 [![License](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](LICENSE)
+[![PyPI version](https://img.shields.io/pypi/v/optim3d.svg)](https://pypi.org/project/optim3d/)
+[![Docker pulls](https://img.shields.io/docker/pulls/yarroudh/optim3d.svg)](https://hub.docker.com/r/yarroudh/optim3d)
 [![GeoScITY](https://img.shields.io/badge/GeoScITY-University_of_Liège-2ea44f)](https://www.geoscity.uliege.be/)
 [![DOI](https://img.shields.io/badge/DOI-10.1007%2F978--3--031--43699--4__50-blue)](https://doi.org/10.1007/978-3-031-43699-4_50)
 
@@ -45,6 +47,9 @@ docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" \
 Optim3D writes the models to `results/model/cityjson/` in the same directory.
 Open a `tile_<id>.city.json` file in a CityJSON viewer and select LoD 2.2
 to inspect the roof geometry.
+
+To use the GitHub Container Registry mirror, replace `yarroudh/optim3d:latest`
+with `ghcr.io/yarroudh/optim3d:latest` in both commands.
 
 The [installation guide](INSTALL.md) also covers [PowerShell](INSTALL.md#powershell)
 and [Python](INSTALL.md#python-installation).
