@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "optim3d"
-version = "1.0.0.dev0"
+version = "1.1.1"
 description = "Adaptive tiling and large-scale reconstruction of 3D buildings"
-readme = "README.md"
+readme = "docs/pypi.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 requires-python = ">=3.9"
@@ -19,6 +19,8 @@ dependencies = [
 
 [project.urls]
 Repository = "https://github.com/Yarroudh/Optim3D"
+Documentation = "https://github.com/Yarroudh/Optim3D/blob/main/INSTALL.md"
+Changelog = "https://github.com/Yarroudh/Optim3D/releases"
 
 [project.scripts]
 optim3d = "optim3d.cli:cli"

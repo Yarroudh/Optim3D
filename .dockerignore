@@ -3,7 +3,7 @@
 !optim3d/**
 !pyproject.toml
 !environment.yml
-!README.md
+!docs/pypi.md
 !LICENSE
 !COPYING
 **/__pycache__/

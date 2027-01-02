@@ -4,7 +4,8 @@ USER root
 WORKDIR /src
 COPY environment.yml .
 RUN micromamba create -y -p /opt/optim3d -f environment.yml && micromamba clean -a -y
-COPY pyproject.toml README.md LICENSE ./
+COPY pyproject.toml LICENSE ./
+COPY docs/pypi.md ./docs/
 COPY optim3d ./optim3d
 RUN /opt/optim3d/bin/python -m pip install --no-cache-dir '.[osm]' && /opt/optim3d/bin/optim3d --help
 

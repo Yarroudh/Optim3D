@@ -62,9 +62,13 @@ whole pipeline with networking disabled.
 
 ## Python installation
 
-For notebooks or local development, install Conda and Rust 1.89 or newer.
-Make sure Cargo's binary directory is on PATH. From the repository root,
-run these commands in a new shell without the Docker shortcut.
+The [PyPI package](https://pypi.org/project/optim3d/) provides the Python API
+and CLI. The Docker image includes the external tools. For a local
+installation, use Conda for Entwine and PDAL and Rust 1.89 or newer for
+Facet. Make sure Cargo's binary directory is on PATH.
+
+To develop from a checkout, run these commands from the repository root
+in a shell without the Docker shortcut.
 
 ```bash
 conda env create -f environment.yml
@@ -155,3 +159,26 @@ logging in. Forks cannot publish through this workflow.
 The bundled [GeoFlow sources](https://github.com/geoflow3d/geoflow-bundle/tree/2022.06.17)
 and upstream license notice are separate from Optim3D's BSD license. The image
 contains the release notice at `/usr/local/share/geoflow/LICENSE`.
+
+## PyPI publication
+
+The [PyPI workflow](.github/workflows/pypi.yml) uses
+[Trusted Publishing](https://docs.pypi.org/trusted-publishers/adding-a-publisher/).
+In the [Optim3D publishing settings](https://pypi.org/manage/project/optim3d/settings/publishing/),
+add a GitHub publisher once with the following values.
+
+| Field | Value |
+| --- | --- |
+| Owner | `Yarroudh` |
+| Repository | `Optim3D` |
+| Workflow filename | `pypi.yml` |
+| Environment | `pypi` |
+
+Set `project.version` in `pyproject.toml` before tagging the release.
+For example, version `1.1.1` requires the tag `v1.1.1`. Publish a stable
+[GitHub release](https://github.com/Yarroudh/Optim3D/releases/new) from
+that commit. The workflow runs the test suite, checks both distributions
+and installs the wheel before uploading to PyPI.
+
+A manual run of the PyPI workflow builds and tests the package without
+publishing. Pushes, tags alone and prereleases do not publish to PyPI.
