@@ -180,5 +180,8 @@ For example, version `1.1.1` requires the tag `v1.1.1`. Publish a stable
 that commit. The workflow runs the test suite, checks both distributions
 and installs the wheel before uploading to PyPI.
 
-A manual run of the PyPI workflow builds and tests the package without
-publishing. Pushes, tags alone and prereleases do not publish to PyPI.
+Editing a release or changing its tag does not trigger publication.
+To publish an existing stable release, open [Actions → PyPI](https://github.com/Yarroudh/Optim3D/actions/workflows/pypi.yml),
+select **Run workflow** on `main` and enter its tag, for example `v1.1.1`.
+The workflow builds and tests the tagged commit. Leave the tag blank for
+a dry run. Pushes, tags alone and prereleases do not publish to PyPI.

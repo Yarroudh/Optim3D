@@ -4,19 +4,44 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      publish_tag:
+        description: "Stable release tag to publish to PyPI (leave blank for a dry run)"
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 jobs:
   tests:
+    needs: build
     uses: ./.github/workflows/test.yml
+    with:
+      commit: ${{ needs.build.outputs.commit }}
 
   build:
     runs-on: ubuntu-24.04
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
     steps:
+      - name: Verify the requested GitHub release
+        if: inputs.publish_tag != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.publish_tag }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main || ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Select main and enter a stable tag such as v1.1.1"
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" |
+            jq -e --arg tag "$TAG" '.tag_name == $tag and .draft == false and .prerelease == false'
       - uses: actions/checkout@v4
+        id: source
         with:
+          ref: ${{ inputs.publish_tag && format('refs/tags/{0}', inputs.publish_tag) || github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -27,6 +52,8 @@ jobs:
           python -m build
           python -m twine check --strict dist/*
       - name: Test the installed wheel and verify the release tag
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.publish_tag }}
         run: |
           python -m pip install dist/*.whl
           cd "$RUNNER_TEMP"
@@ -34,8 +61,8 @@ jobs:
           optim3d --version
           optim3d run --help
           version=$(python -c 'from importlib.metadata import version; print(version("optim3d"))')
-          if [[ "$GITHUB_EVENT_NAME" == release && "$GITHUB_REF_NAME" != "v$version" ]]; then
-            echo "::error::Release tag $GITHUB_REF_NAME must match package version v$version"
+          if [[ -n "$TAG" && "$TAG" != "v$version" ]]; then
+            echo "::error::Release tag $TAG must match package version v$version"
             exit 1
           fi
       - uses: actions/upload-artifact@v7
@@ -48,8 +75,8 @@ jobs:
     needs: [tests, build]
     if: >-
       github.repository == 'Yarroudh/Optim3D' &&
-      github.event_name == 'release' &&
-      !github.event.release.prerelease
+      ((github.event_name == 'release' && !github.event.release.prerelease) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_tag != ''))
     runs-on: ubuntu-24.04
     environment:
       name: pypi

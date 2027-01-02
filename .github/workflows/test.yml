@@ -1,5 +1,12 @@
 name: Test
-on: [push, pull_request, workflow_call]
+on:
+  push:
+  pull_request:
+  workflow_call:
+    inputs:
+      commit:
+        type: string
+        required: true
 permissions:
   contents: read
 
@@ -13,6 +20,8 @@ jobs:
         python: ["3.9", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
@@ -30,6 +39,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
       - name: Build and test Facet
         working-directory: engine
         run: |
